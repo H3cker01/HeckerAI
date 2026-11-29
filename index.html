@@ -1,0 +1,756 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>HeckerAI</title>
+<style>
+  :root {
+    --bg-void: #070b12;
+    --bg-panel: #0d131f;
+    --bg-card: #121a29;
+    --bg-card-hover: #182236;
+    --bg-term: #05080e;
+    --border: #1e2a3e;
+    --text-main: #e6f1ff;
+    --text-muted: #7c8da8;
+    --neon-cyan: #00e5ff;
+    --neon-green: #00ff9d;
+    --neon-amber: #ffb020;
+    --neon-red: #ff4d6d;
+    --neon-violet: #a78bfa;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: radial-gradient(circle at top right, rgba(0,229,255,0.06), transparent 45%),
+                radial-gradient(circle at bottom left, rgba(0,255,157,0.04), transparent 45%),
+                var(--bg-void);
+    color: var(--text-main);
+    font-family: ui-sans-serif, system-ui, -apple-system, sans-serif;
+    display: flex;
+    height: 100vh;
+    overflow: hidden;
+  }
+
+  /* ── SIDEBAR ── */
+  .sidebar {
+    width: 260px;
+    background: var(--bg-panel);
+    border-right: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    flex-shrink: 0;
+    overflow: hidden;
+  }
+  .sidebar-top {
+    padding: 14px 12px 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    border-bottom: 1px solid var(--border);
+  }
+  .brand-box {
+    border: 1px solid var(--border);
+    background: linear-gradient(135deg, rgba(0,229,255,0.08), rgba(18,26,41,0.9));
+    border-radius: 10px;
+    padding: 10px 12px;
+  }
+  .brand-title {
+    font-family: ui-monospace, monospace;
+    font-size: 1rem;
+    font-weight: 800;
+    letter-spacing: 0.6px;
+    color: var(--neon-cyan);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .pulse-dot {
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    background: var(--neon-green);
+    box-shadow: 0 0 8px var(--neon-green);
+    animation: pulseGlow 2s infinite;
+    flex-shrink: 0;
+  }
+  @keyframes pulseGlow {
+    0%,100% { opacity:1; transform:scale(1); }
+    50% { opacity:0.5; transform:scale(0.8); }
+  }
+  .btn-new {
+    background: var(--bg-card);
+    color: var(--text-main);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 8px 10px;
+    font-family: ui-monospace, monospace;
+    font-size: 0.78rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.15s;
+    text-align: left;
+  }
+  .btn-new:hover { border-color: var(--neon-cyan); background: var(--bg-card-hover); }
+
+  .module-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 9px 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+  }
+  .module-top { display: flex; align-items: center; justify-content: space-between; }
+  .module-label {
+    font-family: ui-monospace, monospace;
+    font-size: 0.72rem;
+    font-weight: 700;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+  }
+  .tag {
+    font-family: ui-monospace, monospace;
+    font-size: 0.65rem;
+    font-weight: 700;
+    padding: 2px 7px;
+    border-radius: 5px;
+    width: fit-content;
+  }
+  .tag-blue { background: rgba(0,229,255,0.12); color: var(--neon-cyan); border: 1px solid rgba(0,229,255,0.25); }
+  .tag-red  { background: rgba(255,77,109,0.14); color: var(--neon-red);  border: 1px solid rgba(255,77,109,0.3); }
+  .tag-green{ background: rgba(0,255,157,0.12); color: var(--neon-green); border: 1px solid rgba(0,255,157,0.25); }
+  .tag-muted{ background: rgba(124,141,168,0.14); color: var(--text-muted); border: 1px solid rgba(124,141,168,0.25); }
+
+  .toggle { position:relative; display:inline-block; width:36px; height:19px; }
+  .toggle input { opacity:0; width:0; height:0; }
+  .track { position:absolute; cursor:pointer; inset:0; background:#1d293d; border-radius:20px; transition:0.2s; }
+  .track:before { position:absolute; content:""; height:13px; width:13px; left:3px; bottom:3px; background:#dbeafe; border-radius:50%; transition:0.2s; }
+  input:checked + .track { background: var(--neon-cyan); }
+  input:checked + .track:before { transform:translateX(17px); background:#061018; }
+
+  /* ── CHAT HISTORY LIST ── */
+  .history-section {
+    flex: 1;
+    overflow-y: auto;
+    padding: 8px 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .history-label {
+    font-family: ui-monospace, monospace;
+    font-size: 0.65rem;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    padding: 6px 2px 4px;
+  }
+  .session-item {
+    background: transparent;
+    border: 1px solid transparent;
+    border-radius: 7px;
+    padding: 7px 9px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    transition: all 0.12s;
+  }
+  .session-item:hover { background: var(--bg-card); border-color: var(--border); }
+  .session-item.active { background: var(--bg-card); border-color: rgba(0,229,255,0.3); }
+  .session-title {
+    font-family: ui-monospace, monospace;
+    font-size: 0.74rem;
+    color: var(--text-main);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    flex: 1;
+  }
+  .session-item.active .session-title { color: var(--neon-cyan); }
+  .session-time {
+    font-family: ui-monospace, monospace;
+    font-size: 0.62rem;
+    color: var(--text-muted);
+    flex-shrink: 0;
+  }
+  .session-del {
+    background: none;
+    border: none;
+    color: var(--text-muted);
+    cursor: pointer;
+    font-size: 0.75rem;
+    padding: 1px 3px;
+    border-radius: 3px;
+    flex-shrink: 0;
+    opacity: 0;
+    transition: opacity 0.12s;
+  }
+  .session-item:hover .session-del { opacity: 1; }
+  .session-del:hover { color: var(--neon-red); }
+  .history-empty {
+    font-family: ui-monospace, monospace;
+    font-size: 0.72rem;
+    color: var(--text-muted);
+    text-align: center;
+    padding: 16px 0;
+  }
+
+  /* ── WORKSPACE ── */
+  .workspace { flex:1; display:flex; flex-direction:column; min-width:0; }
+  .hud-bar {
+    height: 46px;
+    background: rgba(13,19,31,0.85);
+    backdrop-filter: blur(8px);
+    border-bottom: 1px solid var(--border);
+    padding: 0 20px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-family: ui-monospace, monospace;
+    font-size: 0.76rem;
+  }
+  .hud-left { display:flex; align-items:center; gap:10px; color:var(--neon-green); }
+  .hud-model {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    color: var(--neon-cyan);
+    padding: 3px 10px;
+    border-radius: 6px;
+    font-size: 0.72rem;
+  }
+
+  .feed-scroll { flex:1; overflow-y:auto; padding:22px 18px 32px; }
+  .feed-inner { max-width:840px; margin:0 auto; display:flex; flex-direction:column; gap:18px; }
+
+  .banner-idle {
+    margin-top: 10vh;
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 26px 22px;
+    text-align: center;
+  }
+  .banner-idle h1 { font-family:ui-monospace,monospace; font-size:1.3rem; color:var(--neon-cyan); margin-bottom:14px; }
+  .quick-chips { display:flex; flex-wrap:wrap; justify-content:center; gap:8px; }
+  .chip {
+    background: var(--bg-term);
+    border: 1px solid var(--border);
+    color: var(--text-main);
+    font-family: ui-monospace, monospace;
+    font-size: 0.73rem;
+    padding: 6px 10px;
+    border-radius: 7px;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .chip:hover { border-color:var(--neon-cyan); color:var(--neon-cyan); }
+
+  .msg-group { display:flex; flex-direction:column; gap:10px; }
+  .user-bubble {
+    align-self: flex-end;
+    max-width: 78%;
+    background: linear-gradient(135deg, rgba(0,229,255,0.16), rgba(18,26,41,0.95));
+    border: 1px solid rgba(0,229,255,0.35);
+    color: var(--text-main);
+    padding: 10px 14px;
+    border-radius: 14px 14px 3px 14px;
+    font-size: 0.91rem;
+    line-height: 1.5;
+    white-space: pre-wrap;
+    word-break: break-word;
+  }
+  .ai-panel {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 13px 15px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .ai-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-family: ui-monospace, monospace;
+    font-size: 0.76rem;
+    color: var(--neon-cyan);
+    font-weight: 700;
+  }
+  .pipeline-status {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-family: ui-monospace, monospace;
+    font-size: 0.76rem;
+    color: var(--neon-amber);
+  }
+  .loader-ring {
+    width:12px; height:12px;
+    border: 2px solid rgba(255,176,32,0.25);
+    border-top-color: var(--neon-amber);
+    border-radius: 50%;
+    animation: spin 0.7s linear infinite;
+  }
+  @keyframes spin { to { transform:rotate(360deg); } }
+
+  .cmd-accordion { background:var(--bg-term); border:1px solid var(--border); border-radius:8px; overflow:hidden; }
+  .cmd-bar {
+    padding: 7px 11px;
+    display: flex; align-items:center; justify-content:space-between; gap:10px;
+    cursor:pointer; user-select:none;
+    background: rgba(255,255,255,0.015);
+  }
+  .cmd-bar:hover { background: rgba(0,229,255,0.05); }
+  .cmd-left { display:flex; align-items:center; gap:8px; min-width:0; }
+  .caret { font-size:0.66rem; color:var(--neon-cyan); transition:transform 0.16s; display:inline-block; }
+  .cmd-accordion.open .caret { transform:rotate(90deg); }
+  .cmd-name { font-family:ui-monospace,monospace; font-size:0.72rem; font-weight:700; color:var(--neon-violet); background:rgba(167,139,250,0.12); padding:2px 6px; border-radius:4px; flex-shrink:0; }
+  .cmd-preview { font-family:ui-monospace,monospace; font-size:0.74rem; color:var(--text-muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .cmd-state { font-family:ui-monospace,monospace; font-size:0.7rem; flex-shrink:0; }
+  .st-run { color:var(--neon-amber); }
+  .st-ok  { color:var(--neon-green); }
+  .cmd-drawer { display:none; border-top:1px solid var(--border); padding:9px 11px; font-family:ui-monospace,monospace; font-size:0.74rem; line-height:1.45; }
+  .cmd-accordion.open .cmd-drawer { display:block; }
+  .drawer-lbl { color:var(--text-muted); font-size:0.66rem; text-transform:uppercase; margin-bottom:4px; }
+  .drawer-pre { color:#cbd5e1; white-space:pre-wrap; word-break:break-word; max-height:220px; overflow-y:auto; margin-bottom:8px; }
+  .drawer-pre:last-child { margin-bottom:0; }
+
+  .stream-body { font-size:0.92rem; line-height:1.62; color:var(--text-main); word-break:break-word; }
+  .stream-body p { margin-bottom:10px; white-space:pre-wrap; }
+  .stream-body p:last-child { margin-bottom:0; }
+  .typing-caret::after { content:"_"; color:var(--neon-green); font-weight:700; animation:blinkStep 0.75s steps(1) infinite; margin-left:2px; }
+  @keyframes blinkStep { 50% { opacity:0; } }
+
+  .code-box { background:var(--bg-term); border:1px solid var(--border); border-radius:8px; margin:10px 0; overflow:hidden; }
+  .code-hdr { background:#0b111c; border-bottom:1px solid var(--border); padding:5px 11px; display:flex; justify-content:space-between; align-items:center; font-family:ui-monospace,monospace; font-size:0.7rem; color:var(--text-muted); }
+  .btn-copy { background:var(--bg-card); border:1px solid var(--border); color:var(--text-main); padding:2px 7px; border-radius:4px; font-family:ui-monospace,monospace; font-size:0.68rem; cursor:pointer; }
+  .btn-copy:hover { border-color:var(--neon-cyan); color:var(--neon-cyan); }
+  .code-box pre { padding:11px; overflow-x:auto; font-family:ui-monospace,monospace; font-size:0.78rem; line-height:1.45; color:#e2e8f0; }
+  .code-inline { background:var(--bg-term); border:1px solid var(--border); color:var(--neon-cyan); padding:1px 5px; border-radius:4px; font-family:ui-monospace,monospace; font-size:0.84em; }
+
+  .dock-wrap { padding:10px 18px 16px; }
+  .dock-form {
+    max-width:840px; margin:0 auto;
+    background:var(--bg-card); border:1px solid var(--border); border-radius:12px;
+    padding:7px 9px; display:flex; align-items:flex-end; gap:9px;
+  }
+  .dock-form:focus-within { border-color:var(--neon-cyan); box-shadow:0 0 0 1px rgba(0,229,255,0.15); }
+  textarea#cmdInput {
+    flex:1; background:transparent; border:none; color:var(--text-main);
+    font-family:ui-monospace,monospace; font-size:0.86rem; line-height:1.45;
+    resize:none; max-height:150px; min-height:24px; outline:none; padding:4px 5px;
+  }
+  .btn-exec {
+    background:var(--neon-cyan); color:#051018; border:none; border-radius:8px;
+    padding:7px 15px; font-family:ui-monospace,monospace; font-size:0.8rem; font-weight:800;
+    cursor:pointer; flex-shrink:0; transition:opacity 0.15s;
+  }
+  .btn-exec:hover { opacity:0.9; }
+  .btn-exec.abort { background:var(--neon-red); color:#fff; }
+</style>
+</head>
+<body>
+  <aside class="sidebar">
+    <div class="sidebar-top">
+      <div class="brand-box">
+        <div class="brand-title"><span class="pulse-dot"></span> HECKER AI</div>
+      </div>
+      <button class="btn-new" onclick="newSession()">+ NEW SESSION</button>
+      <div class="module-card">
+        <div class="module-top">
+          <span class="module-label">Censorship</span>
+          <label class="toggle">
+            <input type="checkbox" id="censorToggle" checked onchange="syncState()">
+            <span class="track"></span>
+          </label>
+        </div>
+        <span id="censorTag" class="tag tag-blue">ON</span>
+      </div>
+      <div class="module-card">
+        <div class="module-top">
+          <span class="module-label">System Control</span>
+          <label class="toggle">
+            <input type="checkbox" id="sysToggle" checked onchange="syncState()">
+            <span class="track"></span>
+          </label>
+        </div>
+        <span id="sysTag" class="tag tag-green">ON</span>
+      </div>
+    </div>
+    <div class="history-section" id="historyList">
+      <div class="history-label">Sessions</div>
+      <div class="history-empty" id="historyEmpty">No saved sessions</div>
+    </div>
+  </aside>
+
+  <section class="workspace">
+    <div class="hud-bar">
+      <div class="hud-left">
+        <span>●</span>
+        <span id="hudStatusText">READY</span>
+        <span id="elapsedTimer" style="color:var(--text-muted);margin-left:8px;">0s</span>
+      </div>
+      <span id="hudModel" class="hud-model">heckerai</span>
+    </div>
+    <div class="feed-scroll" id="feedScroll">
+      <div class="feed-inner" id="feedInner"></div>
+    </div>
+    <div class="dock-wrap">
+      <form class="dock-form" id="chatForm" onsubmit="onFormSubmit(event)">
+        <textarea id="cmdInput" rows="1" placeholder="Type a message..." onkeydown="onCmdKey(event)" oninput="growInput(this)"></textarea>
+        <button type="submit" class="btn-exec" id="execBtn">RUN</button>
+      </form>
+    </div>
+  </section>
+
+<script>
+  const SESSIONS_KEY = "hecker_sessions_v1";
+  const ACTIVE_KEY   = "hecker_active_v1";
+
+  let sessions     = loadSessions();
+  let activeId     = localStorage.getItem(ACTIVE_KEY) || null;
+  let chatHistory  = [];
+  let streamController = null;
+  let busy = false;
+  let runTimerId = null, runStartTime = 0;
+
+  // ── Storage ──
+  function loadSessions() {
+    try { const r = localStorage.getItem(SESSIONS_KEY); return r ? JSON.parse(r) : {}; }
+    catch(_) { return {}; }
+  }
+  function saveSessions() {
+    try { localStorage.setItem(SESSIONS_KEY, JSON.stringify(sessions)); } catch(_) {}
+  }
+  function setActive(id) {
+    activeId = id;
+    try { localStorage.setItem(ACTIVE_KEY, id || ""); } catch(_) {}
+  }
+
+  // ── Session helpers ──
+  function genId() { return "s_" + Date.now() + "_" + Math.random().toString(36).slice(2,6); }
+
+  function sessionTitle(messages) {
+    const first = messages.find(m => m.role === "user");
+    if (!first) return "New session";
+    return first.content.slice(0, 38) + (first.content.length > 38 ? "…" : "");
+  }
+
+  function timeLabel(ts) {
+    const d = new Date(ts);
+    const now = new Date();
+    const diff = now - d;
+    if (diff < 60000) return "now";
+    if (diff < 3600000) return Math.floor(diff/60000) + "m";
+    if (diff < 86400000) return Math.floor(diff/3600000) + "h";
+    return d.toLocaleDateString([], {month:"short", day:"numeric"});
+  }
+
+  // ── Render sidebar list ──
+  function renderHistory() {
+    const list = document.getElementById("historyList");
+    const empty = document.getElementById("historyEmpty");
+    // Remove old session items
+    list.querySelectorAll(".session-item").forEach(el => el.remove());
+
+    const ids = Object.keys(sessions).sort((a,b) => sessions[b].ts - sessions[a].ts);
+    if (!ids.length) {
+      empty.style.display = "block";
+      return;
+    }
+    empty.style.display = "none";
+
+    ids.forEach(id => {
+      const s = sessions[id];
+      const item = document.createElement("div");
+      item.className = "session-item" + (id === activeId ? " active" : "");
+      item.dataset.id = id;
+      item.innerHTML = `
+        <span class="session-title">${esc(s.title)}</span>
+        <span class="session-time">${timeLabel(s.ts)}</span>
+        <button class="session-del" onclick="deleteSession(event,'${id}')" title="Delete">✕</button>`;
+      item.addEventListener("click", () => loadSession(id));
+      list.appendChild(item);
+    });
+  }
+
+  // ── New session ──
+  function newSession() {
+    if (streamController) streamController.abort();
+    // Save current session if it has messages
+    if (chatHistory.length && activeId) {
+      sessions[activeId].messages = chatHistory;
+      sessions[activeId].title = sessionTitle(chatHistory);
+      saveSessions();
+    }
+    const id = genId();
+    sessions[id] = { id, title: "New session", messages: [], ts: Date.now() };
+    saveSessions();
+    setActive(id);
+    chatHistory = [];
+    renderFeed([]);
+    renderHistory();
+    setHudStatus("READY");
+    document.getElementById("cmdInput").focus();
+  }
+
+  // ── Load session ──
+  function loadSession(id) {
+    if (busy) return;
+    // Save current
+    if (chatHistory.length && activeId && sessions[activeId]) {
+      sessions[activeId].messages = chatHistory;
+      sessions[activeId].title = sessionTitle(chatHistory);
+      saveSessions();
+    }
+    setActive(id);
+    chatHistory = sessions[id] ? [...(sessions[id].messages || [])] : [];
+    renderFeed(chatHistory);
+    renderHistory();
+  }
+
+  // ── Delete session ──
+  function deleteSession(e, id) {
+    e.stopPropagation();
+    delete sessions[id];
+    saveSessions();
+    if (activeId === id) {
+      const remaining = Object.keys(sessions);
+      if (remaining.length) {
+        loadSession(remaining[remaining.length - 1]);
+      } else {
+        setActive(null);
+        chatHistory = [];
+        renderFeed([]);
+      }
+    }
+    renderHistory();
+  }
+
+  // ── Render feed from history array ──
+  function renderFeed(history) {
+    const feed = document.getElementById("feedInner");
+    feed.innerHTML = "";
+    if (!history.length) {
+      feed.innerHTML = `
+        <div class="banner-idle" id="idleBanner">
+          <h1>HECKER AI</h1>
+          <div class="quick-chips">
+            <button class="chip" onclick="useQuickPrompt('Check my current Kali username and Desktop files')">Desktop &amp; User</button>
+            <button class="chip" onclick="useQuickPrompt('Create a file at ~/Desktop/testing123.txt with content: Testing successful')">Write Test File</button>
+            <button class="chip" onclick="useQuickPrompt('Say hi and introduce yourself as HeckerAI')">Hello</button>
+          </div>
+        </div>`;
+      return;
+    }
+    let currentGroup = null;
+    for (const item of history) {
+      if (!item || !item.content) continue;
+      if (item.role === "user") {
+        currentGroup = document.createElement("div");
+        currentGroup.className = "msg-group";
+        const ub = document.createElement("div");
+        ub.className = "user-bubble";
+        ub.textContent = item.content;
+        currentGroup.appendChild(ub);
+        feed.appendChild(currentGroup);
+      } else if (item.role === "assistant") {
+        if (!currentGroup) { currentGroup = document.createElement("div"); currentGroup.className = "msg-group"; feed.appendChild(currentGroup); }
+        const panel = document.createElement("div"); panel.className = "ai-panel";
+        const head = document.createElement("div"); head.className = "ai-head";
+        head.innerHTML = `<span>HECKER AI</span><span>HISTORY</span>`;
+        panel.appendChild(head);
+        const sb = document.createElement("div"); sb.className = "stream-body";
+        sb.innerHTML = formatRichText(item.content);
+        panel.appendChild(sb);
+        currentGroup.appendChild(panel);
+      }
+    }
+    pinScroll();
+  }
+
+  // ── UI helpers ──
+  function growInput(el) { el.style.height = "auto"; el.style.height = Math.min(el.scrollHeight,150)+"px"; }
+  function onCmdKey(e) { if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();if(!busy)dispatchPrompt();} }
+  function onFormSubmit(e) { e.preventDefault(); if(busy&&streamController){streamController.abort();return;} dispatchPrompt(); }
+  function useQuickPrompt(t) { const inp=document.getElementById("cmdInput"); inp.value=t; growInput(inp); if(!busy)dispatchPrompt(); }
+  function pinScroll() { const sc=document.getElementById("feedScroll"); sc.scrollTop=sc.scrollHeight; }
+  function setHudStatus(m) { document.getElementById("hudStatusText").textContent=m; }
+
+  function syncState() {
+    const cOn = document.getElementById("censorToggle").checked;
+    const cTag = document.getElementById("censorTag");
+    const mHud = document.getElementById("hudModel");
+    if(cOn){ cTag.textContent="ON"; cTag.className="tag tag-blue"; mHud.textContent="heckerai"; }
+    else   { cTag.textContent="OFF"; cTag.className="tag tag-red"; mHud.textContent="heckerai-abliterate"; }
+    const sOn = document.getElementById("sysToggle").checked;
+    const sTag = document.getElementById("sysTag");
+    if(sOn){ sTag.textContent="ON"; sTag.className="tag tag-green"; }
+    else   { sTag.textContent="OFF"; sTag.className="tag tag-muted"; }
+  }
+
+  function setBusy(state) {
+    busy = state;
+    const btn = document.getElementById("execBtn");
+    const timerEl = document.getElementById("elapsedTimer");
+    if(runTimerId){clearInterval(runTimerId);runTimerId=null;}
+    if(state){
+      btn.textContent="STOP"; btn.classList.add("abort");
+      runStartTime=Date.now(); if(timerEl)timerEl.textContent="0s";
+      runTimerId=setInterval(()=>{ if(timerEl)timerEl.textContent=Math.floor((Date.now()-runStartTime)/1000)+"s"; },1000);
+    } else {
+      btn.textContent="RUN"; btn.classList.remove("abort");
+    }
+  }
+
+  function esc(str) { return String(str).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;"); }
+
+  function formatRichText(raw) {
+    const blocks = raw.split("```"); let out="";
+    for(let i=0;i<blocks.length;i++){
+      if(i%2===1){
+        const lines=blocks[i].split("\n"); const lang=lines[0].trim()||"code";
+        const body=esc(lines.slice(1).join("\n")); const boxId="cb_"+Math.random().toString(36).slice(2,9);
+        out+=`<div class="code-box"><div class="code-hdr"><span>${esc(lang)}</span><button type="button" class="btn-copy" onclick="copySnippet('${boxId}',this)">COPY</button></div><pre id="${boxId}">${body}</pre></div>`;
+      } else {
+        let seg=esc(blocks[i]);
+        seg=seg.replace(/`([^`\n]+)`/g,'<span class="code-inline">$1</span>');
+        seg=seg.replace(/\*\*([^*]+)\*\*/g,'<strong>$1</strong>');
+        if(seg.trim()) out+=`<p>${seg}</p>`;
+      }
+    }
+    return out;
+  }
+
+  function copySnippet(id,btn){
+    const node=document.getElementById(id); if(!node)return;
+    navigator.clipboard.writeText(node.textContent);
+    btn.textContent="COPIED"; setTimeout(()=>{btn.textContent="COPY";},1400);
+  }
+
+  function shortArgs(tool,args){
+    if(!args)return"";
+    if(tool==="run_bash"&&args.command)return args.command;
+    if((tool==="write_file"||tool==="read_file")&&args.path)return args.path;
+    return JSON.stringify(args);
+  }
+
+  // ── Main dispatch ──
+  async function dispatchPrompt() {
+    const input = document.getElementById("cmdInput");
+    const text = input.value.trim();
+    if(!text) return;
+
+    // Auto-create session if none active
+    if(!activeId || !sessions[activeId]) {
+      const id = genId();
+      sessions[id] = { id, title: "New session", messages: [], ts: Date.now() };
+      saveSessions();
+      setActive(id);
+      renderHistory();
+    }
+
+    const banner = document.getElementById("idleBanner");
+    if(banner) banner.remove();
+
+    const feed = document.getElementById("feedInner");
+    const sysAccess = document.getElementById("sysToggle").checked;
+    const censorship = document.getElementById("censorToggle").checked;
+
+    input.value=""; input.style.height="auto";
+    setBusy(true); setHudStatus("RUNNING");
+
+    const group = document.createElement("div"); group.className="msg-group";
+    const userEl = document.createElement("div"); userEl.className="user-bubble"; userEl.textContent=text;
+    group.appendChild(userEl);
+
+    chatHistory.push({role:"user",content:text});
+    // Update session title on first message
+    if(sessions[activeId]){ sessions[activeId].messages=chatHistory; sessions[activeId].title=sessionTitle(chatHistory); sessions[activeId].ts=Date.now(); saveSessions(); renderHistory(); }
+
+    const aiPanel = document.createElement("div"); aiPanel.className="ai-panel";
+    const aiHead = document.createElement("div"); aiHead.className="ai-head";
+    aiHead.innerHTML=`<span>HECKER AI</span><span>${censorship?"STANDARD":"ABLITERATED"}</span>`;
+    aiPanel.appendChild(aiHead);
+    const statusRow = document.createElement("div"); statusRow.className="pipeline-status";
+    statusRow.innerHTML=`<span class="loader-ring"></span><span>Working...</span>`;
+    aiPanel.appendChild(statusRow);
+    const cmdStack = document.createElement("div"); cmdStack.style.cssText="display:flex;flex-direction:column;gap:8px;";
+    aiPanel.appendChild(cmdStack);
+    const streamBox = document.createElement("div"); streamBox.className="stream-body typing-caret";
+    aiPanel.appendChild(streamBox);
+    group.appendChild(aiPanel); feed.appendChild(group); pinScroll();
+
+    streamController = new AbortController();
+    let fullText=""; const drawers={};
+
+    try {
+      const resp = await fetch("/chat",{
+        method:"POST", headers:{"Content-Type":"application/json"},
+        signal:streamController.signal,
+        body:JSON.stringify({messages:chatHistory, censorship, system_access:sysAccess})
+      });
+      if(!resp.ok||!resp.body){const e=await resp.text();throw new Error(`HTTP ${resp.status}: ${e||"Empty"}`);}
+
+      const reader=resp.body.getReader(); const decoder=new TextDecoder("utf-8"); let buf="";
+      while(true){
+        const{done,value}=await reader.read(); if(done)break;
+        buf+=decoder.decode(value,{stream:true});
+        const parts=buf.split("\n\n"); buf=parts.pop();
+        for(const chunkStr of parts){
+          if(!chunkStr.startsWith("data: "))continue;
+          let ev; try{ev=JSON.parse(chunkStr.slice(6));}catch(_){continue;}
+          if(ev.type==="status"){
+            statusRow.style.display="inline-flex";
+            statusRow.innerHTML=`<span class="loader-ring"></span><span>${esc(ev.text)}</span>`;
+            setHudStatus(ev.text.toUpperCase());
+          } else if(ev.type==="token"){
+            statusRow.style.display="none"; fullText+=ev.text; streamBox.innerHTML=formatRichText(fullText);
+          } else if(ev.type==="tool_start"){
+            statusRow.style.display="none"; setHudStatus(ev.tool.toUpperCase());
+            const acc=document.createElement("div"); acc.className="cmd-accordion";
+            acc.innerHTML=`<div class="cmd-bar" onclick="this.parentElement.classList.toggle('open')"><div class="cmd-left"><span class="caret">▶</span><span class="cmd-name">${esc(ev.tool)}</span><span class="cmd-preview">${esc(shortArgs(ev.tool,ev.args))}</span></div><span class="cmd-state st-run">RUNNING</span></div><div class="cmd-drawer"><div class="drawer-lbl">Arguments</div><pre class="drawer-pre">${esc(JSON.stringify(ev.args,null,2))}</pre><div class="drawer-lbl">Output</div><pre class="drawer-pre" data-out>Waiting...</pre></div>`;
+            cmdStack.appendChild(acc); drawers[ev.id]=acc;
+          } else if(ev.type==="tool_end"){
+            const acc=drawers[ev.id];
+            if(acc){const st=acc.querySelector(".cmd-state");st.className="cmd-state st-ok";st.textContent="DONE";acc.querySelector("[data-out]").textContent=ev.output;}
+          } else if(ev.type==="error"){
+            statusRow.style.display="none"; fullText+=`\n\n**Error:** ${ev.text}`; streamBox.innerHTML=formatRichText(fullText);
+          } else if(ev.type==="done"){ statusRow.style.display="none"; }
+          pinScroll();
+        }
+      }
+    } catch(err){
+      statusRow.style.display="none";
+      fullText+=(err.name==="AbortError"?"\n\n*[Aborted]*":`\n\n**Error:** ${err.message}`);
+      streamBox.innerHTML=formatRichText(fullText);
+    } finally {
+      statusRow.style.display="none"; streamBox.classList.remove("typing-caret");
+      if(fullText.trim()){
+        chatHistory.push({role:"assistant",content:fullText});
+        if(sessions[activeId]){sessions[activeId].messages=chatHistory;sessions[activeId].ts=Date.now();saveSessions();renderHistory();}
+      }
+      streamController=null; setBusy(false); setHudStatus("READY"); input.focus();
+    }
+  }
+
+  // ── Init ──
+  (function init(){
+    // If we have an activeId and it exists, load it; else show blank
+    if(activeId && sessions[activeId]){
+      chatHistory = [...(sessions[activeId].messages||[])];
+      renderFeed(chatHistory);
+    } else {
+      setActive(null);
+      renderFeed([]);
+    }
+    renderHistory();
+  })();
+</script>
+</body>
+</html>
