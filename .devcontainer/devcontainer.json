@@ -1,0 +1,3 @@
+{
+  "postStartCommand": "cd /workspaces/HeckerAI && nohup ./launch.sh >/tmp/heckerai.log 2>&1 &"
+}
